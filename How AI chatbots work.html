@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AI chatbots work</title>
+<meta name="claude:search" content="A colourful, bilingual English and Arabic interactive simulation that explains how AI chatbots built on large language models work. Visitors play with each step: reading training text, splitting text into tokens, a map of word meanings, attention between words, next-word prediction with a temperature slider, coaching with human feedback, and a full chat that shows the pipeline word by word. It reads like a hands-on museum exhibit or explainer for beginners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14121c);--ink:light-dark(#1d1730,#f3f0ff);--card:light-dark(#ffffff,#221e31);--line:light-dark(#1d17301f,#ffffff26);--lilac:light-dark(#cdbfff,#2b2352);--sun:light-dark(#ffd84d,#463806);--coral:light-dark(#ff9f85,#4a2119);--sky:light-dark(#a3d3ff,#12304d);--teal:light-dark(#82e8d2,#0d3a34);--pink:light-dark(#ffb4d5,#45182e);--peach:light-dark(#ffc98a,#46290b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo Bhaijaan 2','IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.12;margin:0}
+.l-en .ar,.l-ar .en{display:none}.l-both .ar{display:block;margin-top:.3em}.l-both :is(button,nav a,.lab,small,.inl) .ar{display:inline;margin:0}.l-both :is(button,nav a,.lab,small,.inl) .en::after{content:" · "}
+.band{padding-block:clamp(32px,5vw,68px);padding-inline:max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.card{background:var(--card);border:2.5px solid var(--ink);border-radius:22px;padding:clamp(16px,2.6vw,26px);box-shadow:6px 6px 0 var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff4fa3;outline-offset:3px}
+.chip{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:999px;background:var(--card);font-weight:600}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{min-height:46px;padding:10px 20px;border:2.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700}.btn.alt{background:var(--card);color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.head{display:flex;gap:18px;align-items:flex-start;margin-bottom:26px}.num{flex:none;width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:800 30px 'Baloo Bhaijaan 2',sans-serif}
+h2{font-size:clamp(30px,4.4vw,46px)}h3{font-size:22px;margin-bottom:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,3vw,40px);align-items:start}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.lead p{font-size:17px;max-width:62ch;margin:0 0 14px}.note{font-size:14px;opacity:.85}
+.bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:9px 0}.bw{font-weight:700;overflow-wrap:anywhere}.tr{height:28px;border-radius:10px;background:var(--line);border:2px solid var(--ink);overflow:hidden}.tr i{display:block;height:100%;transition:width .35s}.pc{font-weight:700;text-align:end;font-variant-numeric:tabular-nums}.bar.hit .tr{outline:4px solid #ff4fa3;outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="l-both">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px max(5vw,16px);background:var(--bg);border-bottom:2.5px solid var(--ink);z-index:5}
+@media(min-width:900px){.top{position:sticky;top:0}}
+.brand{font:800 20px 'Baloo Bhaijaan 2',sans-serif}.lang{display:flex;gap:6px}.lang .chip{min-height:40px;padding:6px 14px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:2.5px solid var(--ink);scrollbar-width:thin}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:2px solid var(--ink)}nav a:hover{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="brand"><span class="en">Inside an AI chatbot</span><span class="ar" lang="ar" dir="rtl">داخل روبوت الدردشة</span></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button class="chip" data-l="en" aria-pressed="false">English</button>
+    <button class="chip" data-l="ar" aria-pressed="false">العربية</button>
+    <button class="chip" data-l="both" aria-pressed="true">Both · الاثنتان</button>
+  </div>
+</header>
+<nav class="scroll" aria-label="Steps">
+  <a href="#train"><span class="en">1 Reading</span><span class="ar" lang="ar" dir="rtl">١ القراءة</span></a>
+  <a href="#tokens"><span class="en">2 Tokens</span><span class="ar" lang="ar" dir="rtl">٢ الرموز</span></a>
+  <a href="#meaning"><span class="en">3 Meaning map</span><span class="ar" lang="ar" dir="rtl">٣ خريطة المعاني</span></a>
+  <a href="#attention"><span class="en">4 Attention</span><span class="ar" lang="ar" dir="rtl">٤ الانتباه</span></a>
+  <a href="#predict"><span class="en">5 Next word</span><span class="ar" lang="ar" dir="rtl">٥ الكلمة التالية</span></a>
+  <a href="#assistant"><span class="en">6 Coaching</span><span class="ar" lang="ar" dir="rtl">٦ التدريب</span></a>
+  <a href="#together"><span class="en">7 Full chat</span><span class="ar" lang="ar" dir="rtl">٧ محادثة كاملة</span></a>
+  <a href="#know"><span class="en">Good to know</span><span class="ar" lang="ar" dir="rtl">معلومات مهمة</span></a>
+</nav>
+
+<style>
+.hero{background:var(--lilac)}.hero .two{align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+h1{font-size:clamp(36px,5.6vw,56px)}.hero p{font-size:18px;max-width:58ch}
+#hero svg{width:100%;height:auto;display:block}
+.flow{stroke:var(--ink);stroke-opacity:.38;stroke-width:1.6;fill:none;stroke-dasharray:4 7;animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-22}}
+.nd{stroke:var(--ink);stroke-width:2.5;animation:pulse 1.8s ease-in-out infinite}.l2 .nd{animation-delay:.3s}.l3 .nd{animation-delay:.6s}@keyframes pulse{50%{opacity:.55}}
+.bt{font:600 15px 'IBM Plex Sans Arabic',sans-serif;fill:#1d1730}.st{font:700 15px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ink)}.bub{font:700 19px 'IBM Plex Sans Arabic',sans-serif;fill:#1d1730}
+</style>
+<section class="band hero" id="hero">
+  <div class="wrap two">
+    <div>
+      <h1><span class="en">How does an AI chatbot work?</span><span class="ar" lang="ar" dir="rtl">كيف يعمل روبوت الدردشة الذكي؟</span></h1>
+      <p><span class="en">Chatbots like Claude and ChatGPT run on a <b>Large Language Model (LLM)</b>. The whole trick fits in one sentence: <b>it guesses the next word, again and again, extremely well.</b> Play with each step below to see how.</span><span class="ar" lang="ar" dir="rtl">روبوتات الدردشة مثل Claude و ChatGPT تعمل بـ<b>نموذج لغوي كبير (LLM)</b>. والفكرة كلها في جملة واحدة: <b>يخمّن الكلمة التالية، مرة بعد مرة، بمهارة عالية جداً.</b> جرّب كل خطوة في الأسفل لترى كيف.</span></p>
+      <div class="row"><a class="btn" href="#train" style="text-decoration:none;display:inline-flex;align-items:center"><span class="inl"><span class="en">Start the tour</span><span class="ar" lang="ar" dir="rtl">ابدأ الجولة</span></span></a></div>
+      <p class="note"><span class="en">All numbers and percentages on this page are made-up examples for learning.</span><span class="ar" lang="ar" dir="rtl">كل الأرقام والنسب في هذه الصفحة أمثلة توضيحية للتعلّم.</span></p>
+    </div>
+    <svg viewBox="0 0 640 360" role="img" aria-label="A message goes into the model, which scores possible next words and writes the most likely one">
+      <g id="hLines"></g>
+      <text x="113" y="126" text-anchor="middle" class="st">You type · تكتب</text>
+      <rect x="12" y="140" width="202" height="80" rx="24" fill="#ff7a59" stroke="var(--ink)" stroke-width="2.5"/>
+      <text id="hIn" x="113" y="187" text-anchor="middle" class="bub">The sky is</text>
+      <text x="330" y="30" text-anchor="middle" class="st">LLM</text>
+      <g id="hNodes"></g>
+      <text x="540" y="104" text-anchor="middle" class="st">Next word? · الكلمة التالية؟</text>
+      <g id="hBars"></g>
+      <rect x="400" y="282" width="232" height="64" rx="22" fill="#19c2a6" stroke="var(--ink)" stroke-width="2.5"/>
+      <text id="hOut" x="516" y="321" text-anchor="middle" class="bub">…</text>
+    </svg>
+  </div>
+</section>
+
+<style>
+#train{background:var(--sun)}
+.sent{font:700 clamp(22px,3vw,30px)/1.3 'IBM Plex Sans Arabic',sans-serif;margin:16px 0}.blank{display:inline-block;padding:0 12px;border-radius:12px;border:2.5px dashed var(--ink)}.blank.ok{background:#19c2a6;color:#1d1730;border-style:solid}.blank.no{background:#ff8f8f;color:#1d1730}
+#books{display:flex;align-items:flex-end;gap:3px;height:56px;margin:6px 0 10px;border-bottom:3px solid var(--ink)}#books i{flex:1;border:2px solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0;transition:background .3s}
+.pv{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.pv b{font:800 30px 'Baloo Bhaijaan 2',sans-serif}
+</style>
+<section class="band" id="train">
+  <div class="wrap">
+    <div class="head"><div class="num">1</div><h2><span class="en">It reads a giant library</span><span class="ar" lang="ar" dir="rtl">يقرأ مكتبة عملاقة</span></h2></div>
+    <div class="two">
+      <div class="lead">
+        <p><span class="en">Before it can chat, the model “reads” an enormous amount of text: books, websites, articles, code. That’s trillions of words in many languages, Arabic included.</span><span class="ar" lang="ar" dir="rtl">قبل أن يستطيع الدردشة، «يقرأ» النموذج كمية هائلة من النصوص: كتب ومواقع ومقالات وبرمجيات. تريليونات الكلمات بلغات كثيرة، منها العربية.</span></p>
+        <p><span class="en">While reading, it plays one game over and over: <b>hide a word, then guess it.</b> Each wrong guess slightly adjusts billions of internal numbers (think of them as tiny knobs), so the next guess is a little better.</span><span class="ar" lang="ar" dir="rtl">وأثناء القراءة يلعب لعبة واحدة مرة بعد مرة: <b>إخفاء كلمة ثم تخمينها.</b> كل تخمين خاطئ يعدّل قليلاً مليارات الأرقام الداخلية (تخيّلها مفاتيح صغيرة)، فيصبح التخمين التالي أفضل قليلاً.</span></p>
+        <p><span class="en">Drag the slider to “train” the model and watch its guess improve.</span><span class="ar" lang="ar" dir="rtl">حرّك المؤشر «لتدريب» النموذج وشاهد تخمينه يتحسّن.</span></p>
+      </div>
+      <div class="card">
+        <div class="row" id="tC"></div>
+        <div class="sent" id="tS"></div>
+        <div id="books" aria-hidden="true"></div>
+        <div class="pv"><span class="lab"><span class="en">How much it has read</span><span class="ar" lang="ar" dir="rtl">كم قرأ</span></span><b id="tV">0%</b></div>
+        <input type="range" id="tp" min="0" max="100" value="12" aria-label="Training progress">
+        <div class="ends"><span class="lab"><span class="en">Just started</span><span class="ar" lang="ar" dir="rtl">في البداية</span></span><span class="lab"><span class="en">Fully trained</span><span class="ar" lang="ar" dir="rtl">تدرّب بالكامل</span></span></div>
+        <div id="tB" style="margin-top:12px"></div>
+        <p id="tM" style="font-weight:700;margin:10px 0 0"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#tokens{background:var(--coral)}
+#tokIn{width:100%;font:600 18px 'IBM Plex Sans Arabic',sans-serif;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);min-height:50px}
+#tokOut{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px;min-height:60px}
+.tok{display:inline-flex;flex-direction:column;align-items:center;padding:6px 10px;border:2px solid #1d1730;border-radius:12px;color:#1d1730;font:700 18px 'IBM Plex Sans Arabic',sans-serif;animation:pop .3s both}.tok small{font:600 12px ui-monospace,monospace;opacity:.75}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.big{font:800 clamp(34px,5vw,48px)/1 'Baloo Bhaijaan 2',sans-serif}
+.fact{margin-top:16px;padding:14px 16px;border-radius:16px;border:2.5px dashed var(--ink)}
+</style>
+<section class="band" id="tokens">
+  <div class="wrap">
+    <div class="head"><div class="num">2</div><h2><span class="en">Text is cut into tokens</span><span class="ar" lang="ar" dir="rtl">يُقطَّع النص إلى رموز (Tokens)</span></h2></div>
+    <div class="two">
+      <div class="lead">
+        <p><span class="en">Computers don’t read letters the way we do. First, your message is cut into small pieces called <b>tokens</b>: a whole word, part of a word, or a punctuation mark. Each token has its own ID number, and from now on the model only works with those numbers.</span><span class="ar" lang="ar" dir="rtl">الحاسوب لا يقرأ الحروف كما نقرؤها. أولاً تُقطَّع رسالتك إلى قطع صغيرة تُسمّى <b>رموزاً (tokens)</b>: كلمة كاملة، أو جزء من كلمة، أو علامة ترقيم. لكل رمز رقم تعريفي خاص، ومن هنا فصاعداً يتعامل النموذج مع هذه الأرقام فقط.</span></p>
+        <div class="fact"><span class="en">In Arabic, small pieces like <b>و</b> (and) and <b>ال</b> (the) often become separate tokens: <b>والمدرسة = و + ال + مدرسة</b>.</span><span class="ar" lang="ar" dir="rtl">في العربية، كثيراً ما تصبح الأجزاء الصغيرة مثل <b>و</b> و<b>ال</b> رموزاً مستقلة: <b>والمدرسة = و + ال + مدرسة</b>.</span></div>
+      </div>
+      <div class="card">
+        <label for="tokIn" class="lab" style="font-weight:700;display:block;margin-bottom:6px"><span class="en">Type anything, in any language</span><span class="ar" lang="ar" dir="rtl">اكتب أي شيء، بأي لغة</span></label>
+        <input id="tokIn" dir="auto" value="Chatbots are amazing!">
+        <div class="row" id="tokP" style="margin-top:12px"></div>
+        <div id="tokOut" aria-live="polite"></div>
+        <div class="row" style="justify-content:space-between"><div><span class="big" id="tokN">0</span> <span class="lab"><span class="en">tokens</span><span class="ar" lang="ar" dir="rtl">رموز</span></span></div><small class="note"><span class="en">Simplified tokenizer, for illustration</span><span class="ar" lang="ar" dir="rtl">مُقطِّع مبسّط للتوضيح</span></small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#meaning{background:var(--sky)}
+#map{width:100%;height:470px;display:block;color:var(--ink);background:var(--card);border-radius:16px}@media(max-width:600px){#map{height:400px}}
+#map .gl{font:800 17px 'Baloo Bhaijaan 2',sans-serif;opacity:.9}
+#map .pt{cursor:pointer}#map .pt text{font:600 14px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ink)}#map .pt circle{stroke:var(--ink);stroke-width:2}
+#map .pt.dim{opacity:.3}#map .pt.on text{font-weight:800}#map .nl{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 5}
+#map .ar1{stroke:#ff4fa3;stroke-width:4}#map .ar2{stroke:#8f5cff;stroke-width:4;stroke-dasharray:8 6}
+#anaR{font:800 26px 'Baloo Bhaijaan 2',sans-serif}
+</style>
+<section class="band" id="meaning">
+  <div class="wrap">
+    <div class="head"><div class="num">3</div><h2><span class="en">Every token becomes a list of numbers</span><span class="ar" lang="ar" dir="rtl">كل رمز يتحوّل إلى قائمة أرقام</span></h2></div>
+    <div class="two">
+      <div class="lead">
+        <p><span class="en">Each token is turned into a long list of numbers, like coordinates on a giant <b>map of meaning</b>. Words with similar meanings land close together, even across languages: <b>cat</b> sits right next to <b>قطة</b>.</span><span class="ar" lang="ar" dir="rtl">كل رمز يتحوّل إلى قائمة طويلة من الأرقام، مثل إحداثيات على <b>خريطة عملاقة للمعاني</b>. الكلمات المتشابهة في المعنى تقع قريبة من بعضها، حتى بين اللغات: <b>قطة</b> بجانب <b>cat</b> تماماً.</span></p>
+        <p><span class="en">Click any word to see its nearest neighbours. Real maps have thousands of directions; we can only draw two.</span><span class="ar" lang="ar" dir="rtl">اضغط على أي كلمة لترى أقرب جيرانها. الخرائط الحقيقية فيها آلاف الاتجاهات، ونحن نستطيع رسم اتجاهين فقط.</span></p>
+        <p><span class="en">Directions mean something too. Moving from “man” to “woman” is roughly the same step as moving from “king” to “queen”.</span><span class="ar" lang="ar" dir="rtl">وللاتجاهات معنى أيضاً: الانتقال من «رجل» إلى «امرأة» يشبه تقريباً الانتقال من «ملك» إلى «ملكة».</span></p>
+        <div class="row"><button class="btn" id="anaB"><span class="en">king − man + woman = ?</span><span class="ar" lang="ar" dir="rtl">ملك − رجل + امرأة = ؟</span></button><span id="anaR" aria-live="polite"></span></div>
+      </div>
+      <div class="card" style="padding:10px"><svg id="map" role="img" aria-label="Map of word meanings"></svg></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#attention{background:var(--teal)}
+#att{position:relative;padding:110px 4px 8px}#attSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}#attSvg path{fill:none;stroke:#ff4fa3;stroke-linecap:round}
+#attRow{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.at{display:flex;flex-direction:column;align-items:center;padding:8px 12px;min-height:56px;border:2.5px solid var(--ink);border-radius:14px;background:color-mix(in srgb,#ffb000 calc(var(--w)*130%),var(--card));font:700 18px 'IBM Plex Sans Arabic',sans-serif}
+.at small{font-size:13px;font-weight:600}.at.on{background:var(--ink);color:var(--bg)}.at.fut{opacity:.4}
+</style>
+<section class="band" id="attention">
+  <div class="wrap">
+    <div class="head"><div class="num">4</div><h2><span class="en">Words pay attention to each other</span><span class="ar" lang="ar" dir="rtl">الكلمات تنتبه لبعضها</span></h2></div>
+    <div class="two">
+      <div class="lead">
+        <p><span class="en">A word’s meaning depends on its neighbours. In “I fished from the river <b>bank</b>”, bank means the side of a river, not a place for money. The model works this out with <b>attention</b>: each token looks back at the earlier tokens and decides which ones matter most.</span><span class="ar" lang="ar" dir="rtl">معنى الكلمة يعتمد على ما حولها. في «شربنا الماء البارد من <b>العين</b>»، العين تعني نبع الماء لا عين الإنسان. يكتشف النموذج ذلك بآلية <b>الانتباه (attention)</b>: كل رمز ينظر إلى الرموز التي قبله ويقرّر أيّها الأهم.</span></p>
+        <p><span class="en">Click any word to see where it looks. Thicker lines mean more attention. Real models do this many times in parallel, across dozens of layers.</span><span class="ar" lang="ar" dir="rtl">اضغط على أي كلمة لترى إلى أين تنظر. الخط الأسمك يعني انتباهاً أكبر. النماذج الحقيقية تفعل هذا مرات كثيرة في الوقت نفسه، عبر عشرات الطبقات.</span></p>
+      </div>
+      <div class="card">
+        <div class="row" id="attC"></div>
+        <div id="att"><svg id="attSvg" aria-hidden="true"></svg><div id="attRow"></div></div>
+        <p class="note" style="margin:8px 0 0"><span class="en">Faded words come later, so the chosen word can’t see them yet: the model writes from start to end.</span><span class="ar" lang="ar" dir="rtl">الكلمات الباهتة تأتي لاحقاً، فلا تستطيع الكلمة المختارة رؤيتها بعد: النموذج يكتب من البداية إلى النهاية.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#predict{background:var(--pink)}
+#gS{font:700 clamp(21px,2.8vw,28px)/1.7 'IBM Plex Sans Arabic',sans-serif;min-height:3.4em;margin:14px 0;padding:12px 16px;border-radius:16px;background:var(--bg);border:2.5px solid var(--ink)}
+#gS .pr{opacity:.6}#gS mark{background:var(--c);color:#1d1730;border-radius:8px;padding:0 5px;animation:pop .3s both}
+#gMsg{font-weight:700;min-height:1.6em}
+</style>
+<section class="band" id="predict">
+  <div class="wrap">
+    <div class="head"><div class="num">5</div><h2><span class="en">It predicts the next word</span><span class="ar" lang="ar" dir="rtl">يتوقّع الكلمة التالية</span></h2></div>
+    <div class="two">
+      <div class="lead">
+        <p><span class="en">This is the heart of it. Using everything above, the model gives every possible next token a <b>probability</b>. Then it picks one (usually a likely one, sometimes a surprise), adds it to the text, and repeats. A whole answer is written this way, one token at a time.</span><span class="ar" lang="ar" dir="rtl">هذا هو القلب. باستخدام كل ما سبق، يعطي النموذج كل رمز تالٍ ممكن <b>احتمالاً</b>. ثم يختار واحداً (غالباً المرجّح، وأحياناً مفاجأة)، ويضيفه إلى النص، ويكرّر. هكذا تُكتب الإجابة كلها، رمزاً بعد رمز.</span></p>
+        <p><span class="en"><b>Temperature</b> sets how adventurous the pick is. Low: it almost always takes the favourite. High: more surprising, sometimes silly, choices.</span><span class="ar" lang="ar" dir="rtl"><b>درجة الحرارة (Temperature)</b> تحدّد مدى جرأة الاختيار. منخفضة: يختار المفضّل دائماً تقريباً. مرتفعة: اختيارات مفاجئة أكثر، وأحياناً سخيفة.</span></p>
+      </div>
+      <div class="card">
+        <div class="row" id="gC"></div>
+        <div id="gS" aria-live="polite"></div>
+        <div id="gB"></div>
+        <div class="pv" style="margin-top:12px"><span class="lab"><span class="en">Temperature</span><span class="ar" lang="ar" dir="rtl">درجة الحرارة</span></span><b id="tempV">1.0</b></div>
+        <input type="range" id="temp" min="0.1" max="2" step="0.1" value="1" aria-label="Temperature">
+        <div class="ends"><span class="lab"><span class="en">Safe and predictable</span><span class="ar" lang="ar" dir="rtl">آمن ومتوقّع</span></span><span class="lab"><span class="en">Wild and creative</span><span class="ar" lang="ar" dir="rtl">جريء ومبدع</span></span></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="gStep"><span class="en">Pick next word</span><span class="ar" lang="ar" dir="rtl">اختر الكلمة التالية</span></button>
+          <button class="btn alt" id="gAuto"><span class="en">Write it all</span><span class="ar" lang="ar" dir="rtl">اكتب الباقي</span></button>
+          <button class="btn alt" id="gReset"><span class="en">Start over</span><span class="ar" lang="ar" dir="rtl">من جديد</span></button>
+        </div>
+        <p id="gMsg"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#assistant{background:var(--peach)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,32px)}@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.msg{max-width:92%;padding:10px 14px;border-radius:18px;border:2.5px solid var(--ink);margin:8px 0;font-weight:600}.msg.me{background:#ff7a59;color:#1d1730;margin-inline-start:auto;border-end-end-radius:4px}.msg.bot{background:var(--bg);border-end-start-radius:4px}
+.msg.raw{background:#e6e0f5;color:#1d1730;font-style:italic}
+.ans{display:block;width:100%;text-align:start;padding:14px 16px;margin:10px 0;border:2.5px solid var(--ink);border-radius:16px;background:var(--bg);font-weight:600}.ans:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}.ans.good{background:#7fe3c6;color:#1d1730}.ans.bad{background:#ffb0b0;color:#1d1730}
+.meter{height:22px;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--bg)}.meter i{display:block;height:100%;width:0;background:#19c2a6;transition:width .5s}
+</style>
+<section class="band" id="assistant">
+  <div class="wrap">
+    <div class="head"><div class="num">6</div><h2><span class="en">It’s coached to be a helpful assistant</span><span class="ar" lang="ar" dir="rtl">يُدرَّب ليصبح مساعداً مفيداً</span></h2></div>
+    <p class="lead" style="font-size:17px;max-width:75ch;margin:0 0 24px"><span class="en">A model that has only read the internet is great at continuing text, but it isn’t a helpful assistant yet. So it gets extra coaching: first on example conversations written by people, then with <b>human feedback</b>, where people compare two answers and pick the better one. The model is nudged toward the winners.</span><span class="ar" lang="ar" dir="rtl">النموذج الذي قرأ الإنترنت فقط بارع في إكمال النصوص، لكنه ليس مساعداً مفيداً بعد. لذلك يحصل على تدريب إضافي: أولاً على أمثلة محادثات كتبها بشر، ثم عبر <b>ملاحظات البشر</b>، حيث يقارن أشخاص بين إجابتين ويختارون الأفضل، فيُدفع النموذج نحو الإجابات الفائزة.</span></p>
+    <div class="cols">
+      <div class="card">
+        <h3><span class="en">Before and after coaching</span><span class="ar" lang="ar" dir="rtl">قبل التدريب وبعده</span></h3>
+        <div class="row"><button class="chip" id="bR" aria-pressed="true"><span class="en">Raw model</span><span class="ar" lang="ar" dir="rtl">النموذج الخام</span></button><button class="chip" id="bA" aria-pressed="false"><span class="en">Assistant</span><span class="ar" lang="ar" dir="rtl">المساعد</span></button></div>
+        <div class="msg me"><span class="en">What is the capital of Jordan?</span><span class="ar" lang="ar" dir="rtl">ما هي عاصمة الأردن؟</span></div>
+        <div id="aOut"></div>
+        <p id="aCap" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card">
+        <h3><span class="en">You be the teacher</span><span class="ar" lang="ar" dir="rtl">كن أنت المعلّم</span></h3>
+        <p style="margin:0 0 6px" class="note"><span class="en">Pick the better answer. Each choice is a tiny lesson for the model.</span><span class="ar" lang="ar" dir="rtl">اختر الإجابة الأفضل. كل اختيار درس صغير للنموذج.</span></p>
+        <div class="msg me" id="teQ"></div>
+        <div id="teA"></div>
+        <p id="teF" style="font-weight:700;min-height:1.6em;margin:6px 0" aria-live="polite"></p>
+        <div class="pv"><span class="lab"><span class="en">Helpfulness</span><span class="ar" lang="ar" dir="rtl">مدى الفائدة</span></span><b id="teN">0/3</b></div>
+        <div class="meter"><i id="teM"></i></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="teNext" disabled><span class="en">Next question</span><span class="ar" lang="ar" dir="rtl">السؤال التالي</span></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#together{background:var(--bg)}
+#log{height:380px;overflow-y:auto;padding:4px 6px;border-radius:14px}
+#pipe{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#pipe li{display:flex;gap:12px;align-items:center;padding:10px 14px;border:2.5px solid var(--ink);border-radius:14px;font-weight:700;transition:background .15s,transform .15s}
+#pipe li b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#1d1730;border:2px solid var(--ink)}
+#pipe li.on{background:var(--c);color:#1d1730;transform:translateX(6px)}
+#insp{margin-top:14px;min-height:150px;padding:14px;border-radius:14px;border:2.5px dashed var(--ink)}
+.mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.mini span{padding:2px 8px;border-radius:8px;color:#1d1730;font-weight:700;border:1.5px solid #1d1730}
+.vec{font:600 14px ui-monospace,monospace;margin:4px 0}
+.layers{display:flex;gap:5px;margin-top:10px}.layers i{flex:1;height:44px;border-radius:6px;border:2px solid var(--ink);animation:lit .5s both}@keyframes lit{from{background:transparent}to{background:#2ec4b6}}
+.loop{font-weight:700;text-align:center;margin:8px 0 0}
+</style>
+<section class="band" id="together">
+  <div class="wrap">
+    <div class="head"><div class="num">7</div><h2><span class="en">All together: a real chat</span><span class="ar" lang="ar" dir="rtl">كل شيء معاً: محادثة حقيقية</span></h2></div>
+    <p style="font-size:17px;max-width:75ch;margin:0 0 24px"><span class="en">Pick a question and watch every step run. Notice that the model goes through the whole process again for <b>every single token</b> of its reply, re-reading the conversation each time.</span><span class="ar" lang="ar" dir="rtl">اختر سؤالاً وشاهد كل خطوة تعمل. لاحظ أن النموذج يمرّ بالعملية كلها من جديد مع <b>كل رمز</b> في إجابته، ويعيد قراءة المحادثة في كل مرة.</span></p>
+    <div class="cols">
+      <div class="card">
+        <div id="log" aria-live="polite"></div>
+        <div class="row" id="qC" style="margin-top:12px"></div>
+        <div class="row" style="margin-top:10px"><button class="btn alt" id="clr"><span class="en">Clear chat</span><span class="ar" lang="ar" dir="rtl">مسح المحادثة</span></button></div>
+      </div>
+      <div class="card">
+        <ol id="pipe">
+          <li style="--c:#ff9f85"><b>1</b><span class="inl"><span class="en">Cut into tokens</span><span class="ar" lang="ar" dir="rtl">التقطيع إلى رموز</span></span></li>
+          <li style="--c:#a3d3ff"><b>2</b><span class="inl"><span class="en">Turn into numbers</span><span class="ar" lang="ar" dir="rtl">التحويل إلى أرقام</span></span></li>
+          <li style="--c:#82e8d2"><b>3</b><span class="inl"><span class="en">Pay attention, layer by layer</span><span class="ar" lang="ar" dir="rtl">الانتباه، طبقة بعد طبقة</span></span></li>
+          <li style="--c:#ffb4d5"><b>4</b><span class="inl"><span class="en">Pick the next word</span><span class="ar" lang="ar" dir="rtl">اختيار الكلمة التالية</span></span></li>
+        </ol>
+        <p class="loop"><span class="en">↻ Add the word, then repeat from step 1</span><span class="ar" lang="ar" dir="rtl">↻ أضف الكلمة، ثم كرّر من الخطوة ١</span></p>
+        <div id="insp"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#know{background:var(--ink);color:var(--bg)}
+.grid5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.k{padding:20px;border-radius:20px;color:#1d1730;border:2.5px solid #1d1730}.k p{margin:0}.k h3{font-size:24px}
+</style>
+<section class="band" id="know">
+  <div class="wrap">
+    <div class="head"><div class="num" style="background:var(--bg);color:var(--ink)">!</div><h2><span class="en">Good to know</span><span class="ar" lang="ar" dir="rtl">من المفيد أن تعرف</span></h2></div>
+    <div class="grid5">
+      <div class="k" style="background:#ffd84d"><h3><span class="en">It can be confidently wrong</span><span class="ar" lang="ar" dir="rtl">قد يخطئ وهو واثق</span></h3><p><span class="en">It writes the words that sound most likely, not facts it has checked. Sometimes it invents things that sound right; this is called a “hallucination”. Double-check anything important.</span><span class="ar" lang="ar" dir="rtl">يكتب الكلمات الأكثر احتمالاً، لا حقائق تحقّق منها. أحياناً يخترع أشياء تبدو صحيحة، ويُسمّى ذلك «الهلوسة». تحقّق دائماً من الأمور المهمة.</span></p></div>
+      <div class="k" style="background:#ff9f85"><h3><span class="en">Its memory is the chat itself</span><span class="ar" lang="ar" dir="rtl">ذاكرته هي المحادثة نفسها</span></h3><p><span class="en">On its own, the model doesn’t remember you like a person does. For each new token it re-reads the conversation so far. That window of text has a size limit, called the “context window”.</span><span class="ar" lang="ar" dir="rtl">النموذج وحده لا يتذكّرك كما يفعل الإنسان. مع كل رمز جديد يعيد قراءة المحادثة حتى تلك اللحظة. ولهذه النافذة من النص حدّ أقصى يُسمّى «نافذة السياق».</span></p></div>
+      <div class="k" style="background:#a3d3ff"><h3><span class="en">Its knowledge has a date</span><span class="ar" lang="ar" dir="rtl">لمعرفته تاريخ</span></h3><p><span class="en">It learned from text collected up to a certain date, its “training cutoff”. For newer news it needs a tool such as web search.</span><span class="ar" lang="ar" dir="rtl">تعلّم من نصوص جُمعت حتى تاريخ معيّن يُسمّى «تاريخ انتهاء التدريب». وللأخبار الأحدث يحتاج إلى أداة مثل البحث في الإنترنت.</span></p></div>
+      <div class="k" style="background:#82e8d2"><h3><span class="en">It can use tools</span><span class="ar" lang="ar" dir="rtl">يستطيع استخدام الأدوات</span></h3><p><span class="en">Modern chatbots can be connected to tools: searching the web, doing calculations, reading files. The model decides when to use one, then writes its answer from the results.</span><span class="ar" lang="ar" dir="rtl">يمكن ربط روبوتات الدردشة الحديثة بأدوات: البحث في الإنترنت، والحسابات، وقراءة الملفات. يقرّر النموذج متى يستخدم أداة، ثم يكتب إجابته من نتائجها.</span></p></div>
+      <div class="k" style="background:#ffb4d5"><h3><span class="en">It’s maths, not magic</span><span class="ar" lang="ar" dir="rtl">إنها رياضيات، لا سحر</span></h3><p><span class="en">Underneath are billions of numbers (“parameters”) tuned during training. Nobody wrote the answers by hand; the patterns came from the text it read.</span><span class="ar" lang="ar" dir="rtl">في الداخل مليارات الأرقام («المعاملات») التي ضُبطت أثناء التدريب. لم يكتب أحد الإجابات يدوياً؛ الأنماط جاءت من النصوص التي قرأها.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const T=(e,a)=>`<span class="en">${e}</span><span class="ar" lang="ar" dir="rtl">${a}</span>`;
+const C=['#ff5d5d','#ffb000','#19c2a6','#3a86ff','#ff4fa3','#8f5cff','#ff7a1a','#12b5e8'];
+const isAr=s=>/[؀-ۿ]/.test(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const bar=(w,p,col)=>`<div class="bar"><span class="bw" dir="auto">${esc(w)}</span><span class="tr"><i style="width:${(p*100).toFixed(1)}%;background:${col}"></i></span><span class="pc">${Math.round(p*100)}%</span></div>`;
+let mode='both';
+
+/* hero */
+const HX=[{i:'The sky is',c:[['blue',.62],['clear',.21],['dark',.09]],o:'The sky is blue'},{i:'صباح',c:[['الخير',.82],['النور',.12],['جميل',.04]],o:'صباح الخير'},{i:'I drink coffee with',c:[['milk',.48],['sugar',.3],['friends',.15]],o:'…coffee with milk'},{i:'أشرب القهوة مع',c:[['الهيل',.41],['الحليب',.33],['السكر',.18]],o:'أشرب القهوة مع الهيل'}];
+const LY=[[260,[90,150,210,270]],[330,[60,120,180,240,300]],[400,[90,150,210,270]]];
+{let l='',n='';
+ LY[0][1].forEach(y=>l+=`<path class="flow" d="M214,180 C240,180 236,${y} 260,${y}"/>`);
+ for(let a=0;a<2;a++)LY[a][1].forEach(y1=>LY[a+1][1].forEach(y2=>l+=`<line class="flow" x1="${LY[a][0]}" y1="${y1}" x2="${LY[a+1][0]}" y2="${y2}"/>`));
+ LY[2][1].forEach(y=>[134,184,234].forEach(y2=>l+=`<line class="flow" x1="400" y1="${y}" x2="450" y2="${y2}"/>`));
+ LY.forEach((L,a)=>{n+=`<g class="l${a+1}">`+L[1].map((y,j)=>`<circle class="nd" cx="${L[0]}" cy="${y}" r="13" fill="${C[(a*3+j)%8]}"/>`).join('')+'</g>'});
+ $('#hLines').innerHTML=l;$('#hNodes').innerHTML=n;}
+let hi=0;
+function hero(){const x=HX[hi++%HX.length];$('#hIn').textContent=x.i;$('#hOut').textContent='…';$('#hBars').innerHTML='';
+ setTimeout(()=>{$('#hBars').innerHTML=x.c.map((c,i)=>{const y=120+i*50;return `<rect x="450" y="${y}" width="180" height="28" rx="9" fill="#fff" stroke="var(--ink)" stroke-width="2"/><rect x="450" y="${y}" width="${c[1]*180}" height="28" rx="9" fill="${['#19c2a6','#ffb000','#ff9fc8'][i]}" stroke="var(--ink)" stroke-width="2"/><text x="460" y="${y+20}" class="bt">${esc(c[0])}</text><text x="622" y="${y+20}" text-anchor="end" class="bt">${Math.round(c[1]*100)}%</text>`}).join('')},RM?0:700);
+ setTimeout(()=>{$('#hOut').textContent=x.o},RM?0:1700);}
+
+/* 1 training */
+const TR=[{s:'The capital of France is ___',c:[['Paris',.86],['Lyon',.05],['beautiful',.05],['big',.03],['banana',.01]],r:[.14,.18,.2,.16,.32]},
+{s:'Once upon a ___',c:[['time',.93],['day',.03],['hill',.02],['star',.015],['sandwich',.005]],r:[.12,.2,.22,.16,.3]},
+{s:'صباح ___',c:[['الخير',.8],['النور',.12],['جميل',.05],['اليوم',.02],['سيارة',.01]],r:[.13,.17,.2,.18,.32]},
+{s:'عاصمة الأردن هي ___',c:[['عمّان',.9],['إربد',.04],['جميلة',.03],['العقبة',.02],['قطة',.01]],r:[.12,.2,.19,.17,.32]}];
+let ti=0;
+function trainChips(){$('#tC').innerHTML=TR.map((x,i)=>`<button class="chip" data-i="${i}" dir="auto" aria-pressed="${i===ti}">${esc(x.s)}</button>`).join('')}
+function renderTrain(){const x=TR[ti],v=+$('#tp').value,w=(v/100)**1.4;
+ const ps=x.c.map((c,i)=>[c[0],(1-w)*x.r[i]+w*c[1]]).sort((a,b)=>b[1]-a[1]);
+ const top=ps[0][0],ok=top===x.c[0][0];
+ $('#tS').dir=isAr(x.s)?'rtl':'ltr';
+ $('#tS').innerHTML=esc(x.s).replace('___',`<b class="blank ${ok?'ok':'no'}">${esc(top)}</b>`);
+ $('#tB').innerHTML=ps.map((p,i)=>bar(p[0],p[1],i?'#b9b2cf':(ok?'#19c2a6':'#ff5d5d'))).join('');
+ $('#tV').textContent=v+'%';
+ const n=Math.round(v/100*28);$('#books').innerHTML=Array.from({length:28},(_,i)=>`<i style="background:${i<n?C[i%8]:'transparent'};height:${26+((i*37)%26)}px"></i>`).join('');
+ $('#tM').innerHTML=v<25?T('Just started: the guesses are random.','في البداية: التخمينات عشوائية.'):v<70?T('Learning… the right word is rising.','يتعلّم… الكلمة الصحيحة تصعد.'):T('Well trained: confident and correct.','تدرّب جيداً: واثق وصحيح.');}
+$('#tC').onclick=e=>{const b=e.target.closest('button');if(!b)return;ti=+b.dataset.i;trainChips();renderTrain()};
+$('#tp').oninput=renderTrain;
+
+/* 2 tokens */
+function chunk(s,n){if(s.length<=n+1)return[s];const o=[];for(let i=0;i<s.length;i+=n)o.push(s.slice(i,i+n));if(o.length>1&&o[o.length-1].length<2)o[o.length-2]+=o.pop();return o}
+function splitWord(w){
+ if(/^\p{N}+$/u.test(w))return w.match(/.{1,3}/g);
+ if(isAr(w)){const pre=[],suf=[];let s=w;
+  if(s.length>4&&s.startsWith('وال')){pre.push('و','ال');s=s.slice(3)}
+  else if(s.length>4&&s.startsWith('بال')){pre.push('ب','ال');s=s.slice(3)}
+  else if(s.length>3&&s.startsWith('ال')){pre.push('ال');s=s.slice(2)}
+  else if(s.length>4&&s.startsWith('و')){pre.push('و');s=s.slice(1)}
+  for(const x of ['ها','هم','كم','ات','ون','ين','نا'])if(s.length>4&&s.endsWith(x)){suf.push(x);s=s.slice(0,-2);break}
+  return[...pre,...chunk(s,5),...suf]}
+ if(w.length<=6)return[w];
+ for(const x of ['ization','ation','ing','ness','ment','able','ful','ly','ed','er'])if(w.toLowerCase().endsWith(x)&&w.length-x.length>=3)return[...chunk(w.slice(0,-x.length),6),x];
+ return chunk(w,w.length>12?5:Math.ceil(w.length/2));}
+const tokenize=s=>(s.match(/[\p{L}\p{M}]+|\p{N}+|[^\s\p{L}\p{M}\p{N}]/gu)||[]).flatMap(splitWord);
+const tid=t=>{let h=7;for(const ch of t)h=(h*31+ch.codePointAt(0))%50000;return h+100};
+const TP=['Chatbots are amazing!','I’m learning about tokenization','والمدرسة كبيرة','مرحباً، كيف حالك؟','Hello مرحبا 2026'];
+$('#tokP').innerHTML=TP.map(p=>`<button class="chip" dir="auto">${esc(p)}</button>`).join('');
+$('#tokP').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#tokIn').value=b.textContent;renderTok()};
+function renderTok(){const v=$('#tokIn').value,t=tokenize(v);$('#tokOut').dir=isAr(v)&&!/[a-z]/i.test(v)?'rtl':'ltr';
+ $('#tokOut').innerHTML=t.map((x,i)=>`<span class="tok" style="background:${C[i%8]};animation-delay:${i*40}ms">${esc(x)}<small>${tid(x)}</small></span>`).join('');$('#tokN').textContent=t.length}
+$('#tokIn').oninput=renderTok;
+
+/* 3 meaning map */
+const GR={an:['Animals','حيوانات','#ff5d5d',19,7],fo:['Food','طعام','#e07b00',75,6],fe:['Feelings','مشاعر','#e0337f',50,28],pe:['People','أشخاص','#8f5cff',24,57],ci:['Cities','مدن','#2f6fe0',75,55]};
+const PT=[['cat','قطة','an',20,24],['dog','كلب','an',11,33],['lion','أسد','an',29,16],['horse','حصان','an',7,18],
+['apple','تفاحة','fo',63,22],['bread','خبز','fo',74,31],['hummus','حمص','fo',82,20],['falafel','فلافل','fo',71,13],
+['happy','سعيد','fe',43,38],['joy','فرح','fe',49,50],['sad','حزين','fe',58,37],
+['king','ملك','pe',10,66],['queen','ملكة','pe',32,66],['prince','أمير','pe',15,77],['princess','أميرة','pe',37,77],['man','رجل','pe',10,88],['woman','امرأة','pe',32,88],
+['Amman','عمّان','ci',63,68],['Cairo','القاهرة','ci',77,63],['Paris','باريس','ci',66,82],['London','لندن','ci',80,79]];
+let sel=null,ana=false;
+function vis(){const o=[];PT.forEach((p,k)=>{if(mode!=='ar')o.push({w:p[0],g:p[2],x:p[3],y:p[4],id:k+'e',k});if(mode!=='en')o.push({w:p[1],g:p[2],x:mode==='ar'?p[3]:p[3]+2.5,y:mode==='ar'?p[4]:p[4]+5,id:k+'a',k,ar:1})});return o}
+function drawMap(){const s=$('#map');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const P=vis(),X=x=>x/100*W,Y=y=>y/100*H;
+ let h='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>';
+ for(const k in GR){const g=GR[k];h+=`<text x="${X(g[3])}" y="${Y(g[4])}" class="gl" fill="${g[2]}" text-anchor="middle">${esc(mode==='ar'?g[1]:mode==='en'?g[0]:g[0]+' · '+g[1])}</text>`}
+ const S=P.find(p=>p.id===sel);let near=[],hl=[];
+ if(S){near=P.filter(p=>p!==S).map(p=>[p,Math.hypot(p.x-S.x,p.y-S.y)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(a=>a[0]);hl=[S,...near];
+  h+=near.map(p=>`<line class="nl" x1="${X(S.x)}" y1="${Y(S.y)}" x2="${X(p.x)}" y2="${Y(p.y)}"/>`).join('')}
+ if(ana){const get=w=>P.find(p=>PT[p.k][0]===w&&!!p.ar===(mode==='ar'));const m=get('man'),wo=get('woman'),k=get('king'),q=get('queen');hl=[m,wo,k,q];
+  const arr=(a,b,c)=>{const x1=X(a.x),y1=Y(a.y),x2=X(b.x),y2=Y(b.y),d=Math.hypot(x2-x1,y2-y1)||1,u=12/d;return `<line class="${c}" x1="${x1+(x2-x1)*u}" y1="${y1+(y2-y1)*u}" x2="${x2-(x2-x1)*u}" y2="${y2-(y2-y1)*u}" marker-end="url(#ah)"/>`};
+  h+=arr(m,wo,'ar1')+arr(k,q,'ar1')+`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="18" fill="none" stroke="#ff4fa3" stroke-width="3"/>`}
+ h+=P.map(p=>{const c=GR[p.g][2],right=p.x>88,cls=hl.length?(hl.includes(p)?' on':' dim'):'';return `<g class="pt${cls}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.w)}"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p===S?10:7}" fill="${c}"/><text x="${X(p.x)+(right?-12:12)}" y="${Y(p.y)+5}" text-anchor="${right?'end':'start'}">${esc(p.w)}</text></g>`}).join('');
+ s.innerHTML=h;}
+const pick=e=>{const g=e.target.closest('.pt');if(!g)return;sel=g.dataset.id;ana=false;$('#anaR').innerHTML='';drawMap()};
+$('#map').onclick=pick;$('#map').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}};
+$('#anaB').onclick=()=>{ana=true;sel=null;$('#anaR').innerHTML=T('= queen','= ملكة');drawMap()};
+
+/* 4 attention */
+const AT=[{s:'The cat sat on the mat because it was tired',w:['The','cat','sat','on','the','mat','because','it','was','tired'],f:7,wt:{1:.52,5:.14,7:.1,6:.08,2:.06,0:.04,3:.03,4:.03}},
+{s:'I fished from the river bank',w:['I','fished','from','the','river','bank'],f:5,wt:{4:.46,1:.24,5:.12,2:.08,0:.05,3:.05}},
+{s:'جلست القطة على السجادة لأنها كانت متعبة',w:['جلست','القطة','على','السجادة','لأن','ها','كانت','متعبة'],f:5,wt:{1:.55,3:.15,5:.1,4:.1,0:.06,2:.04}},
+{s:'شربنا الماء البارد من العين',w:['شربنا','الماء','البارد','من','العين'],f:4,wt:{1:.4,0:.25,4:.15,2:.12,3:.08}}];
+let ai=0,af=7;
+function weights(x,f){if(f===x.f)return x.w.map((_,j)=>x.wt[j]||0);const o=x.w.map(()=>0);if(f===0){o[0]=1;return o}o[f]=.4;o[f-1]+=.3;for(let j=0;j<f;j++)o[j]+=.3/f;return o}
+function renderAtt(){const x=AT[ai],ws=weights(x,af);
+ $('#attC').innerHTML=AT.map((a,i)=>`<button class="chip" data-i="${i}" dir="auto" aria-pressed="${i===ai}">${esc(a.s)}</button>`).join('');
+ const r=$('#attRow');r.dir=isAr(x.s)?'rtl':'ltr';
+ r.innerHTML=x.w.map((t,j)=>`<button class="at${j===af?' on':''}${j>af?' fut':''}" data-j="${j}" style="--w:${ws[j]}"><span>${esc(t)}</span><small>${j>af?'·':Math.round(ws[j]*100)+'%'}</small></button>`).join('');
+ drawAtt();}
+function drawAtt(){const box=$('#att'),s=$('#attSvg');if(!box)return;const bs=[...box.querySelectorAll('.at')];if(!bs.length)return;
+ const ws=weights(AT[ai],af),B=box.getBoundingClientRect();
+ const c=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2-B.left,r.top-B.top]};
+ const[fx,fy]=c(bs[af]);let h='';
+ bs.forEach((b,j)=>{if(j===af||!ws[j])return;const[tx,ty]=c(b);const top=Math.max(6,Math.min(fy,ty)-24-Math.min(70,Math.abs(tx-fx)*.3));h+=`<path d="M${fx},${fy} C${fx},${top} ${tx},${top} ${tx},${ty}" stroke-width="${(1.5+ws[j]*18).toFixed(1)}" style="opacity:${Math.min(1,.3+ws[j]*1.4)}"/>`});
+ s.setAttribute('viewBox',`0 0 ${B.width} ${B.height}`);s.innerHTML=h;}
+$('#attC').onclick=e=>{const b=e.target.closest('button');if(!b)return;ai=+b.dataset.i;af=AT[ai].f;renderAtt()};
+$('#attRow').onclick=e=>{const b=e.target.closest('.at');if(!b)return;af=+b.dataset.j;renderAtt()};
+
+/* 5 next word */
+const GN=[{p:'The sky is',t:{start:[['blue',.55],['clear',.2],['dark',.12],['beautiful',.08],['falling',.05]],blue:[['today',.45],['and',.3],['.',.25]],clear:[['today',.4],['and',.3],['.',.3]],dark:[['tonight',.5],['and',.2],['.',.3]],beautiful:[['today',.4],['.',.4],['and',.2]],falling:[['!',.7],['.',.3]],today:[['.',.8],['!',.2]],tonight:[['.',.7],['!',.3]],and:[['the',.5],['calm',.3],['bright',.2]],calm:[['.',.7],['today',.3]],bright:[['.',.6],['today',.4]],the:[['sun',.6],['birds',.4]],sun:[['shines',.8],['rises',.2]],shines:[['.',.6],['today',.4]],rises:[['.',.7],['today',.3]],birds:[['sing',.8],['fly',.2]],sing:[['.',.6],['today',.4]],fly:[['.',1]]}},
+{p:'I drink my coffee with',t:{start:[['milk',.42],['sugar',.27],['friends',.18],['cardamom',.1],['ketchup',.03]],milk:[['and',.4],['every',.3],['.',.3]],sugar:[['and',.45],['every',.25],['.',.3]],friends:[['every',.45],['.',.35],['in',.2]],cardamom:[['every',.4],['.',.4],['and',.2]],ketchup:[['?!',.6],['.',.4]],and:[['cookies',.55],['dates',.45]],cookies:[['.',.6],['every',.4]],dates:[['.',.6],['every',.4]],every:[['morning',.7],['day',.3]],morning:[['.',.8],['!',.2]],day:[['.',1]],in:[['Amman',.5],['cafés',.5]],Amman:[['.',1]],'cafés':[['.',1]]}},
+{p:'السماء اليوم',t:{start:[['صافية',.48],['زرقاء',.27],['غائمة',.15],['ممطرة',.1]],'صافية':[['و',.45],['جداً',.35],['.',.2]],'زرقاء':[['و',.4],['جداً',.35],['.',.25]],'غائمة':[['و',.4],['قليلاً',.35],['.',.25]],'ممطرة':[['و',.5],['.',.3],['جداً',.2]],'و':[['الجو',.6],['الشمس',.4]],'جداً':[['.',.7],['!',.3]],'قليلاً':[['.',1]],'الجو':[['جميل',.6],['بارد',.4]],'الشمس':[['مشرقة',.7],['دافئة',.3]],'جميل':[['.',.8],['!',.2]],'بارد':[['.',.8],['!',.2]],'مشرقة':[['.',.8],['!',.2]],'دافئة':[['.',.8],['!',.2]]}},
+{p:'أشرب القهوة مع',t:{start:[['الحليب',.38],['الهيل',.3],['السكر',.17],['أصدقائي',.12],['الكاتشب',.03]],'الحليب':[['كل',.45],['و',.3],['.',.25]],'الهيل':[['كل',.5],['و',.25],['.',.25]],'السكر':[['كل',.4],['و',.35],['.',.25]],'أصدقائي':[['كل',.4],['في',.35],['.',.25]],'الكاتشب':[['؟!',.7],['.',.3]],'و':[['التمر',.6],['الكعك',.4]],'التمر':[['كل',.5],['.',.5]],'الكعك':[['كل',.5],['.',.5]],'كل':[['صباح',.7],['يوم',.3]],'صباح':[['.',.8],['!',.2]],'يوم':[['.',1]],'في':[['عمّان',.5],['المقهى',.5]],'عمّان':[['.',1]],'المقهى':[['.',1]]}}];
+const END=['.','!','?!','؟!'];
+let gi=0,out=[],busy=false,run=0;
+const done=()=>(out.length&&END.includes(out[out.length-1]))||out.length>=14;
+function cands(){const x=GN[gi],k=out.length?out[out.length-1]:'start',L=x.t[k]||[['.',1]],tm=+$('#temp').value,q=L.map(c=>[c[0],c[1]**(1/tm)]),s=q.reduce((a,c)=>a+c[1],0);return q.map(c=>[c[0],c[1]/s]).sort((a,b)=>b[1]-a[1])}
+function renderGen(){const x=GN[gi];
+ $('#gC').innerHTML=GN.map((g,i)=>`<button class="chip" data-i="${i}" dir="auto" aria-pressed="${i===gi}">${esc(g.p)} …</button>`).join('');
+ $('#gS').dir=isAr(x.p)?'rtl':'ltr';
+ $('#gS').innerHTML=`<span class="pr">${esc(x.p)}</span>`+out.map((w,i)=>((END.includes(w)||out[i-1]==='و')?'':' ')+`<mark style="--c:${C[i%8]}">${esc(w)}</mark>`).join('');
+ $('#tempV').textContent=(+$('#temp').value).toFixed(1);
+ const d=done();$('#gB').innerHTML=d?'':cands().map((c,i)=>bar(c[0],c[1],C[(i+2)%8])).join('');
+ $('#gStep').disabled=d;$('#gAuto').disabled=d;
+ $('#gMsg').innerHTML=d?T('Finished! Press “Start over” and try a different temperature.','انتهى! اضغط «من جديد» وجرّب درجة حرارة مختلفة.'):T('Bars show how likely each next word is.','الأشرطة تبيّن احتمال كل كلمة تالية.');}
+async function step(){if(busy||done())return;busy=true;const cs=cands(),rows=[...$('#gB').children];
+ let r=Math.random(),k=cs.length-1;for(let i=0;i<cs.length;i++){if((r-=cs[i][1])<=0){k=i;break}}
+ if(!RM)for(let n=0;n<8;n++){rows.forEach(e=>e.classList.remove('hit'));rows[Math.floor(Math.random()*rows.length)]?.classList.add('hit');await sleep(70+n*14)}
+ rows.forEach(e=>e.classList.remove('hit'));rows[k]?.classList.add('hit');await sleep(380);
+ out.push(cs[k][0]);busy=false;renderGen();}
+$('#gStep').onclick=step;
+$('#gAuto').onclick=async()=>{const my=++run;while(my===run&&!done()){await step();await sleep(250)}};
+$('#gReset').onclick=()=>{run++;out=[];busy=false;renderGen()};
+$('#gC').onclick=e=>{const b=e.target.closest('button');if(!b)return;run++;gi=+b.dataset.i;out=[];busy=false;renderGen()};
+$('#temp').oninput=()=>{if(!busy)renderGen();else $('#tempV').textContent=(+$('#temp').value).toFixed(1)};
+
+/* 6 assistant */
+function renderAsst(raw){$('#bR').setAttribute('aria-pressed',raw);$('#bA').setAttribute('aria-pressed',!raw);
+ $('#aOut').innerHTML=raw?`<div class="msg bot raw">${T('What is the capital of Syria? What is the capital of Lebanon? What is the capital of Egypt? What is the…','ما هي عاصمة سوريا؟ ما هي عاصمة لبنان؟ ما هي عاصمة مصر؟ ما هي…')}</div>`:`<div class="msg bot">${T('The capital of Jordan is Amman. It is also the largest city in the country.','عاصمة الأردن هي عمّان، وهي أيضاً أكبر مدينة في البلاد.')}</div>`;
+ $('#aCap').innerHTML=raw?T('It only learned to <b>continue</b> text. It has seen many quiz lists online, so it carries on the list instead of answering.','تعلّم فقط أن <b>يُكمل</b> النص. رأى قوائم أسئلة كثيرة على الإنترنت، فأكمل القائمة بدلاً من أن يجيب.'):T('After extra training on example conversations, it follows the pattern <b>question → helpful answer</b>.','بعد تدريب إضافي على أمثلة من المحادثات، صار يتبع النمط: <b>سؤال ← إجابة مفيدة</b>.');}
+$('#bR').onclick=()=>renderAsst(true);$('#bA').onclick=()=>renderAsst(false);
+const TE=[{q:T('Explain rain to a 6-year-old.','اشرح المطر لطفل عمره ٦ سنوات.'),a:[T('Tiny water drops in clouds bump together and grow. When they get too heavy, they fall down as rain!','قطرات ماء صغيرة في الغيوم تتجمّع وتكبر، وعندما تصبح ثقيلة جداً تسقط مطراً!'),T('Precipitation occurs when coalescing hydrometeors exceed the updraft velocity.','يحدث الهطول عندما تتجاوز الجسيمات المائية المندمجة سرعة التيارات الصاعدة.')],g:0},
+{q:T('I’m nervous about my exam tomorrow.','أنا متوتر من امتحان الغد.'),a:[T('Exams don’t matter anyway.','الامتحانات لا تهمّ على أي حال.'),T('That’s very normal! Review the main ideas, sleep well, and remember you’ve prepared. You can do this.','هذا طبيعي جداً! راجع الأفكار الرئيسية، ونم جيداً، وتذكّر أنك استعددت. تستطيع ذلك.')],g:1},
+{q:T('How many legs does a spider have?','كم عدد أرجل العنكبوت؟'),a:[T('A spider has 8 legs.','للعنكبوت ٨ أرجل.'),T('A spider has 6 legs, like all insects.','للعنكبوت ٦ أرجل مثل كل الحشرات.')],g:0}];
+let te=0,score=0;
+function renderTe(){const x=TE[te];$('#teQ').innerHTML=x.q;$('#teA').innerHTML=x.a.map((a,i)=>`<button class="ans" data-i="${i}">${a}</button>`).join('');$('#teF').innerHTML='';$('#teNext').disabled=true;}
+$('#teA').onclick=e=>{const b=e.target.closest('.ans');if(!b||b.disabled)return;const x=TE[te],i=+b.dataset.i,ok=i===x.g;
+ $$('#teA .ans').forEach((el,j)=>{el.disabled=true;el.classList.add(j===x.g?'good':'bad')});
+ if(ok)score++;
+ $('#teF').innerHTML=ok?T('Good choice! The model gets nudged toward answers like this.','اختيار موفّق! يُدفَع النموذج نحو إجابات تشبه هذه.'):T('The other answer is better. Real trainers compare huge numbers of answers like this.','الإجابة الأخرى أفضل. المدرّبون الحقيقيون يقارنون أعداداً هائلة من الإجابات بهذه الطريقة.');
+ $('#teN').textContent=score+'/3';$('#teM').style.width=(score/3*100)+'%';$('#teNext').disabled=false;};
+$('#teNext').onclick=()=>{te=(te+1)%TE.length;if(te===0){score=0;$('#teN').textContent='0/3';$('#teM').style.width='0'}renderTe()};
+
+/* 7 chat */
+const QA=[{q:'What is the capital of Jordan?',a:'The capital of Jordan is Amman.'},
+{q:'Why is the sky blue?',a:'Sunlight contains many colours. Air scatters blue light the most, so blue reaches our eyes from every direction.'},
+{q:'How do I say “good morning” in Arabic?',a:'You say “صباح الخير” (sabah al-khayr). A friendly reply is “صباح النور”.'},
+{q:'ما هي عاصمة الأردن؟',a:'عاصمة الأردن هي عمّان.'},
+{q:'لماذا السماء زرقاء؟',a:'ضوء الشمس فيه ألوان كثيرة، والهواء يبعثر اللون الأزرق أكثر من غيره، فيصل إلى أعيننا من كل الاتجاهات.'},
+{q:'كيف أقول «شكراً» بالإنجليزية؟',a:'تقول: Thank you. ويمكنك أيضاً أن تقول: Thanks.'}];
+const POOL={en:['the','a','is','it','and','very','light','city','so','of','we','also'],ar:['في','من','هي','و','جداً','الضوء','إلى','أيضاً','كان','هذا']};
+let chatRun=0;
+const st=n=>$$('#pipe li').forEach((li,i)=>li.classList.toggle('on',i===n-1));
+const num=(t,k)=>(((tid(t)*(k+3)*7919)%2000)/1000-1).toFixed(2);
+function welcome(){$('#log').innerHTML=`<div class="msg bot">${T('Hi! Pick a question below and watch how I write my answer, one piece at a time.','مرحباً! اختر سؤالاً من الأسفل وشاهد كيف أكتب إجابتي، قطعة بعد قطعة.')}</div>`;st(0);$('#insp').innerHTML=T('The steps will light up here while the answer is written.','ستضيء الخطوات هنا أثناء كتابة الإجابة.')}
+async function ask(i){const my=++chatRun,x=QA[i],log=$('#log');
+ log.insertAdjacentHTML('beforeend',`<div class="msg me" dir="auto">${esc(x.q)}</div>`);
+ const b=document.createElement('div');b.className='msg bot';b.dir='auto';log.append(b);log.scrollTop=log.scrollHeight;
+ const qt=tokenize(x.q),ws=x.a.split(' '),lang=isAr(x.a)?'ar':'en';let said='';
+ for(let i=0;i<ws.length;i++){
+  const slow=i<2,d=slow?1100:140,ctx=qt.length+tokenize(said).length,w=ws[i];
+  if(my!==chatRun)return;st(1);
+  $('#insp').innerHTML=`<b>${T(`Re-reading ${ctx} tokens`,`يعيد قراءة ${ctx} رمزاً`)}</b><div class="mini">${[...qt,...tokenize(said)].slice(-18).map((t,j)=>`<span style="background:${C[j%8]}">${esc(t)}</span>`).join('')}</div>`;
+  await sleep(d);if(my!==chatRun)return;st(2);
+  if(slow)$('#insp').innerHTML=`<b>${T('Each token becomes a list of numbers','كل رمز يصبح قائمة أرقام')}</b>`+qt.slice(0,3).map(t=>`<div class="vec" dir="ltr">${esc(t)} → [${num(t,0)}, ${num(t,1)}, ${num(t,2)}, …]</div>`).join('');
+  await sleep(d);if(my!==chatRun)return;st(3);
+  if(slow)$('#insp').innerHTML=`<b>${T('Attention runs through many layers','الانتباه يعمل عبر طبقات كثيرة')}</b><div class="layers">${Array.from({length:12},(_,j)=>`<i style="animation-delay:${j*70}ms"></i>`).join('')}</div>`;
+  await sleep(d);if(my!==chatRun)return;st(4);
+  const p=.55+((i*37)%40)/100,alts=POOL[lang].filter(a=>a!==w);const a1=alts[(i*5)%alts.length],a2=alts[(i*5+3)%alts.length];
+  $('#insp').innerHTML=`<b>${T('Most likely next words','الكلمات التالية الأكثر احتمالاً')}</b>`+bar(w,p,'#ff4fa3')+bar(a1,(1-p)*.6,'#b9b2cf')+bar(a2,(1-p)*.3,'#b9b2cf');
+  await sleep(slow?1300:220);if(my!==chatRun)return;
+  said+=(i?' ':'')+w;b.textContent=said;log.scrollTop=log.scrollHeight;}
+ st(0);$('#insp').innerHTML=T(`<b>Done!</b> ${ws.length} rounds of guessing, one for each word.`,`<b>انتهى!</b> ${ws.length} جولة تخمين، واحدة لكل كلمة.`);}
+$('#qC').innerHTML=QA.map((x,i)=>`<button class="chip" data-i="${i}" dir="auto">${esc(x.q)}</button>`).join('');
+$('#qC').onclick=e=>{const b=e.target.closest('button');if(b)ask(+b.dataset.i)};
+$('#clr').onclick=()=>{chatRun++;welcome()};
+
+/* language */
+function setLang(m){mode=m;document.body.className='l-'+m;const h=document.documentElement;h.lang=m==='ar'?'ar':'en';h.dir=m==='ar'?'rtl':'ltr';
+ $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===m));try{localStorage.setItem('llm-lang',m)}catch(e){}
+ sel=null;drawMap();drawAtt();}
+$$('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+
+/* init */
+trainChips();renderTrain();renderTok();renderAtt();renderGen();renderAsst(true);renderTe();welcome();
+let saved='both';try{saved=localStorage.getItem('llm-lang')||'both'}catch(e){}
+setLang(['en','ar','both'].includes(saved)?saved:'both');
+const roMap=new ResizeObserver(()=>drawMap());roMap.observe($('#map'));
+const roAtt=new ResizeObserver(()=>drawAtt());roAtt.observe($('#att'));
+hero();if(!RM)setInterval(hero,3600);
+}
+</script>
+</body>
+</html>
